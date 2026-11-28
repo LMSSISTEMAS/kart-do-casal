@@ -133,6 +133,10 @@ button.big{min-height:42px;font-size:13px}
 body.isfs #fs{display:none}
 #fsTip{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;width:min(360px,90vw);background:rgba(18,15,34,.97);color:#e9e6ff;border:1px solid #ff2bd6;border-radius:12px;padding:16px;font:16px/1.4 Rajdhani,sans-serif;box-shadow:0 0 30px rgba(255,43,214,.35)}
 html,body{position:fixed;inset:0;width:100%;height:100%}
+#pz{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);left:calc(50% - 50px);z-index:8;width:42px;height:34px;border-radius:8px;border:1px solid #ff2bd6;background:rgba(10,8,24,.7);color:#ff2bd6;font-size:13px;padding:0;box-shadow:0 0 10px rgba(255,43,214,.4);display:none}
+body.racing #pz{display:block}
+body.racing #fs{left:calc(50% + 28px)}
+#pause{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:rgba(7,6,15,.6);padding:12px}
 </style>
 
 <div id="view"></div>
@@ -146,7 +150,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%}
   <button class="pad" id="D">Drift</button><button class="pad" id="B">Freio</button><button class="pad" id="G">Acelera</button>
 </div>
 <div id="vig" style="position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(5,2,15,.55) 100%)"></div>
-<button id="fs" aria-label="Tela cheia">⛶</button><div id="fsTip" hidden>No iPhone: toque em <b>Compartilhar</b> e depois <b>Adicionar à Tela de Início</b>. Abra pelo ícone e o jogo fica em tela cheia.<br><button class="big ghost" id="fsOk" style="margin-top:10px;width:100%">Entendi</button></div>
+<button id="pz" aria-label="Menu da partida">❚❚</button><button id="fs" aria-label="Tela cheia">⛶</button><div id="pause" hidden><div class="card" style="width:min(320px,92vw)"><h1>Pausa</h1><p id="pzInfo"></p><div class="row"><button class="big" id="pzGo">Continuar</button></div><div class="row"><button class="big ghost" id="pzRe">Recomeçar</button></div><div class="row"><button class="big ghost" id="pzFs">Tela cheia</button></div><div class="row"><button class="big alt" id="pzQuit">Sair para o menu</button></div></div></div><div id="fsTip" hidden>No iPhone: toque em <b>Compartilhar</b> e depois <b>Adicionar à Tela de Início</b>. Abra pelo ícone e o jogo fica em tela cheia.<br><button class="big ghost" id="fsOk" style="margin-top:10px;width:100%">Entendi</button></div>
 <div id="msg"></div>
 <div id="menu"><div class="card" id="card"></div></div>
 <div id="rot"><div><svg width="90" height="90" viewBox="0 0 90 90"><rect x="28" y="10" width="34" height="60" rx="6" fill="none" stroke="#fff" stroke-width="5"/><path d="M14 62 a34 34 0 0 0 30 18" fill="none" stroke="#ffd23f" stroke-width="5" stroke-linecap="round"/><path d="M38 76 l8 4 -6 6" fill="none" stroke="#ffd23f" stroke-width="5" stroke-linecap="round"/></svg>Gire o celular<br>para jogar deitado</div></div>
@@ -408,6 +412,10 @@ document.getElementById('fsOk').addEventListener('click',()=>document.getElement
 addEventListener('pointerdown',function f(e){if(e.target.closest&&e.target.closest('#fs,#fsTip,input'))return;if(matchMedia('(pointer:coarse)').matches&&!standalone)goLand();removeEventListener('pointerdown',f,true)},true);
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>resize());addEventListener('orientationchange',()=>setTimeout(resize,300));
 fsUI();
+$('pz').addEventListener('click',openPause);$('pzGo').addEventListener('click',closePause);$('pzQuit').addEventListener('click',quitRace);
+$('pzRe').addEventListener('click',()=>{closePause();startSolo()});$('pzFs').addEventListener('click',()=>{if(!goLand())$('fsTip').hidden=false;closePause()});
+addEventListener('keydown',e=>{if(e.key==='Escape'){$('pause').hidden?openPause():closePause()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&solo&&state=='race')openPause()});
 
 // ---------- menus ----------
 function card(h){$('card').innerHTML=h;$('menu').hidden=false;document.body.classList.remove('racing')}
@@ -484,6 +492,9 @@ $('card').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{laps=+b.dataset
 $('st').onclick=()=>{raceId=Date.now()%1e9;lastGo=raceId;pub();startNet()}}}
 function startNet(){const rs=racers();let slot=rs.findIndex(p=>p.peer==myPeer);if(slot<0)slot=0;reset(slot);countdown()}
 function leave(){if(room)room.leave().catch(()=>{});room=null;home()}
+function openPause(){if(!document.body.classList.contains('racing'))return;$('pzInfo').textContent=solo?'Treino pausado.':'Online: a corrida continua enquanto o menu está aberto.';$('pzRe').parentNode.hidden=!solo;$('pzFs').parentNode.hidden=isFS()||!!standalone;$('pause').hidden=false;keys={};steer=0;if(solo)paused=true}
+function closePause(){$('pause').hidden=true;if(paused){paused=false;last=performance.now()}}
+function quitRace(){closePause();$('msg').textContent='';keys={};steer=0;missiles=[];if(room)leave();else{clearOthers();reset(0);home()}}
 function countdown(){state='count';$('menu').hidden=true;document.body.classList.add('racing');goAt=performance.now()+3000}
 function pub(){if(!room)return;room.presence({n:prof.n,ch:prof.ch,kt:prof.kt,col:prof.col,x:+me.x.toFixed(1),z:+me.z.toFixed(1),a:+me.a.toFixed(3),lap:me.lap,pr:me.prog,bn:bananas.map(b=>[+b.x.toFixed(1),+b.z.toFixed(1)]),fin:me.fin,ms:missiles.map(m=>[String(m.id).slice(-24),+m.x.toFixed(1),+m.z.toFixed(1)]),sh:me.shield>0?1:0,y:+me.Y.toFixed(2),st:+me.st.toFixed(2),h:isHost?1:0,trk:TRK.id,laps,go:isHost?(lastGo||0):0}).catch(()=>{})}
 
@@ -569,8 +580,8 @@ let fAcc=0,fN=0,slowT=0;
 function applyQ(){R.setPixelRatio(Q=='alto'?Math.min(1.5,devicePixelRatio):1);if(bloom)bloom.enabled=Q=='alto';if(window.rain)rain.visible=Q=='alto';resize();try{localStorage.setItem('kq',Q)}catch(e){}}
 function perf(dt){if(state!='race'||Q!='alto')return;fAcc+=dt;fN++;if(fAcc>2){const ms=fAcc/fN*1000;fAcc=0;fN=0;if(ms>30){slowT++;if(slowT>=2){Q='leve';applyQ();flash('Modo leve')}}else slowT=0}}
 function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);if(composer){composer.setSize(w,h);bloom.resolution.set(w/2,h/2)}C.aspect=w/h;C.updateProjectionMatrix()}addEventListener('resize',resize);resize();
-let last=performance.now(),pubT=0;
-function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000);last=t;try{
+let last=performance.now(),pubT=0,paused=false;
+function loop(t){requestAnimationFrame(loop);if(paused){last=t;try{render(t,0)}catch(e){}return}const dt=Math.min(.05,(t-last)/1000);last=t;try{
 if(state=='count'){const s=Math.ceil((goAt-t)/1000);$('msg').textContent=s>0?s:'JÁ!';if(t>=goAt){state='race';raceT0=t;setTimeout(()=>{if(state=='race')$('msg').textContent=''},700)}}
 if(state=='race')physics(dt);if(state=='race'||state=='done')stepMissiles(dt);
 if(state=='race'||state=='done')others.forEach(o=>{if(o.bot)botStep(o,dt)});
