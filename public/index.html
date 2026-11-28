@@ -108,6 +108,27 @@ button.ghost{background:#1a1630;color:#e9e6ff;box-shadow:inset 0 0 0 1px #352e5a
 #msg{font-weight:900;color:#fff;-webkit-text-stroke:0;text-shadow:0 0 14px #ff2bd6,0 0 34px #ff2bd6;font-size:clamp(40px,10vw,96px)}
 #rot{background:#07060f;font-family:Orbitron,sans-serif;font-size:20px}
 #wheel circle:nth-of-type(2){stroke:#22e6ff}
+@media (max-height:520px){
+.hud{top:calc(env(safe-area-inset-top,0px) + 4px)}
+.hud{left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px))}
+#pos{font-size:28px}
+.pill{font-size:12px;padding:2px 8px}
+.hr{flex-direction:row;align-items:flex-start;gap:6px}
+#item{width:44px;height:44px;font-size:22px}
+#mini{width:70px;height:70px}
+#rank{position:fixed;left:max(10px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 78px);font-size:12px!important;line-height:1.35;padding:4px 8px}
+#wheelBox{width:118px;height:118px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
+#act{gap:6px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
+#I{width:50px;height:50px;font-size:18px}
+#D{width:56px;height:44px;font-size:11px}
+#B{width:62px;height:66px;font-size:11px}
+#G{width:72px;height:90px;font-size:12px}
+.card{padding:12px 14px;max-height:calc(100% - 4px)}
+.card h1{font-size:20px}
+.chip{min-height:38px;padding:4px 8px;font-size:14px}
+.row{margin-top:8px}
+button.big{min-height:42px;font-size:13px}
+}
 </style>
 
 <div id="view"></div>
