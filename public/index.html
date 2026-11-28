@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#07060f"><style>body{margin:0}[hidden]{display:none!important}:root{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}</style></head><body><title>Kart do Casal</title>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#07060f"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Kart"><link rel="apple-touch-icon" href="icon.png"><style>body{margin:0}[hidden]{display:none!important}:root{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}</style></head><body><title>Kart do Casal</title>
 
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -129,6 +129,10 @@ button.ghost{background:#1a1630;color:#e9e6ff;box-shadow:inset 0 0 0 1px #352e5a
 .row{margin-top:8px}
 button.big{min-height:42px;font-size:13px}
 }
+#fs{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);left:50%;transform:translateX(-50%);z-index:8;width:42px;height:34px;border-radius:8px;border:1px solid #22e6ff;background:rgba(10,8,24,.7);color:#22e6ff;font-size:18px;padding:0;box-shadow:0 0 10px rgba(34,230,255,.4)}
+body.isfs #fs{display:none}
+#fsTip{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;width:min(360px,90vw);background:rgba(18,15,34,.97);color:#e9e6ff;border:1px solid #ff2bd6;border-radius:12px;padding:16px;font:16px/1.4 Rajdhani,sans-serif;box-shadow:0 0 30px rgba(255,43,214,.35)}
+html,body{position:fixed;inset:0;width:100%;height:100%}
 </style>
 
 <div id="view"></div>
@@ -142,6 +146,7 @@ button.big{min-height:42px;font-size:13px}
   <button class="pad" id="D">Drift</button><button class="pad" id="B">Freio</button><button class="pad" id="G">Acelera</button>
 </div>
 <div id="vig" style="position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(5,2,15,.55) 100%)"></div>
+<button id="fs" aria-label="Tela cheia">⛶</button><div id="fsTip" hidden>No iPhone: toque em <b>Compartilhar</b> e depois <b>Adicionar à Tela de Início</b>. Abra pelo ícone e o jogo fica em tela cheia.<br><button class="big ghost" id="fsOk" style="margin-top:10px;width:100%">Entendi</button></div>
 <div id="msg"></div>
 <div id="menu"><div class="card" id="card"></div></div>
 <div id="rot"><div><svg width="90" height="90" viewBox="0 0 90 90"><rect x="28" y="10" width="34" height="60" rx="6" fill="none" stroke="#fff" stroke-width="5"/><path d="M14 62 a34 34 0 0 0 30 18" fill="none" stroke="#ffd23f" stroke-width="5" stroke-linecap="round"/><path d="M38 76 l8 4 -6 6" fill="none" stroke="#ffd23f" stroke-width="5" stroke-linecap="round"/></svg>Gire o celular<br>para jogar deitado</div></div>
@@ -393,7 +398,16 @@ addEventListener('keydown',e=>{if(KM[e.key])keys[KM[e.key]]=1;if(e.key==' ')useI
 addEventListener('keyup',e=>{if(KM[e.key])keys[KM[e.key]]=0});
 function useItem(){if(state!='race'||!me.item)return;if(me.item=='🚀')me.boost=1.8;if(me.item=='🎯'){const tg=targetAhead();missiles.push({id:(myPeer||'me')+':'+(++mslSeq),x:me.x+Math.cos(me.a)*3,z:me.z+Math.sin(me.a)*3,a:me.a,t:6,tg});flash('Míssil!')}
 if(me.item=='💣'){bananas.push({x:me.x-Math.cos(me.a)*4,z:me.z-Math.sin(me.a)*4,armed:false});if(bananas.length>4)bananas.shift()}if(me.item=='🛡️')me.shield=8;me.item=null;$('item').textContent=''}
-function goLand(){try{const d=document.documentElement;if(d.requestFullscreen&&!document.fullscreenElement)d.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
+function isFS(){return!!(document.fullscreenElement||document.webkitFullscreenElement)}
+function goLand(){const d=document.documentElement,rq=d.requestFullscreen||d.webkitRequestFullscreen;if(isFS())return true;if(!rq)return false;try{const pr=rq.call(d,{navigationUI:'hide'});const lock=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};if(pr&&pr.then)pr.then(lock).catch(()=>{});else lock()}catch(e){return false}return true}
+const standalone=matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches||navigator.standalone;
+function fsUI(){document.body.classList.toggle('isfs',isFS()||!!standalone);setTimeout(resize,250)}
+document.addEventListener('fullscreenchange',fsUI);document.addEventListener('webkitfullscreenchange',fsUI);
+document.getElementById('fs').addEventListener('click',()=>{if(!goLand())document.getElementById('fsTip').hidden=false});
+document.getElementById('fsOk').addEventListener('click',()=>document.getElementById('fsTip').hidden=true);
+addEventListener('pointerdown',function f(e){if(e.target.closest&&e.target.closest('#fs,#fsTip,input'))return;if(matchMedia('(pointer:coarse)').matches&&!standalone)goLand();removeEventListener('pointerdown',f,true)},true);
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>resize());addEventListener('orientationchange',()=>setTimeout(resize,300));
+fsUI();
 
 // ---------- menus ----------
 function card(h){$('card').innerHTML=h;$('menu').hidden=false;document.body.classList.remove('racing')}
